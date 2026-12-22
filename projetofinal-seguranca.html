@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>A09:2025 – Falhas de Registro e Alerta de Segurança | Demonstração</title>
+<meta name="claude:search" content="Simulador educacional da vulnerabilidade OWASP A09:2025 (falhas de registro e monitoramento de segurança). O usuário alterna entre modo sem defesas e com defesas e dispara ataques simulados, como força bruta, SQL injection, IDOR e exfiltração, vendo logs e alertas de um painel SOC. Parece um painel de SIEM.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f6;--panel:#fff;--ink:#14181f;--mute:#5b6472;--line:#d8dce3;--term:#0f1319;--termink:#c9d1dc;--bad:#c62828;--badbg:#fdecea;--ok:#0b7a4b;--okbg:#e5f5ec;--warn:#b26a00;--warnbg:#fff3dc;--acc:#1b5fd1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c0f14;--panel:#151a22;--ink:#e8ecf2;--mute:#97a1b0;--line:#272f3b;--term:#07090c;--termink:#c9d1dc;--bad:#ff6b63;--badbg:#2a1517;--ok:#4fd18b;--okbg:#10261b;--warn:#f0b04a;--warnbg:#2b2110;--acc:#6ea2ff}}
+:root[data-theme="dark"]{--bg:#0c0f14;--panel:#151a22;--ink:#e8ecf2;--mute:#97a1b0;--line:#272f3b;--term:#07090c;--termink:#c9d1dc;--bad:#ff6b63;--badbg:#2a1517;--ok:#4fd18b;--okbg:#10261b;--warn:#f0b04a;--warnbg:#2b2110;--acc:#6ea2ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(1.5rem,3.6vw,2.3rem);line-height:1.15;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:1rem;margin:0 0 10px}
+p{margin:0 0 8px}
+.sub{color:var(--mute);max-width:70ch}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:20px 0;border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.mode button{font:inherit;text-align:left;padding:16px 18px;border:0;background:var(--panel);color:var(--mute);cursor:pointer}
+.mode button strong{display:block;font-size:1.1rem;color:inherit}
+.mode button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.mode button.sel.off{background:var(--bad);color:#fff}
+.mode button.sel.on{background:var(--ok);color:#fff}
+body.on .mode{border-color:var(--ok)}body.off .mode{border-color:var(--bad)}
+.grid{display:grid;grid-template-columns:1fr 1.15fr 1.35fr;gap:14px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.btn{display:block;width:100%;text-align:left;font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px 11px;margin-bottom:8px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn small{display:block;color:var(--mute)}
+.btn.go{background:var(--ink);color:var(--bg);text-align:center;font-weight:600}
+label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 3px}
+input{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.term{background:var(--term);color:var(--termink);font:400 12.5px/1.5 "IBM Plex Mono",ui-monospace,monospace;border-radius:6px;padding:10px;height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.term .e{color:#ff8a80}.term .g{color:#6fe3a4}.term .y{color:#f5c26b}.term .d{color:#7d8794}.term .b{color:#8db8ff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.stat b{display:block;font-size:1.35rem;line-height:1.1}
+.stat span{font-size:.78rem;color:var(--mute)}
+.alerts{margin-top:10px;display:grid;gap:6px}
+.alert{border-left:4px solid var(--bad);background:var(--badbg);padding:7px 10px;border-radius:4px;font-size:.88rem}
+.alert.med{border-color:var(--warn);background:var(--warnbg)}
+.blind{background:var(--warnbg);border:1px dashed var(--warn);border-radius:6px;padding:12px;font-size:.9rem}
+.res{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.res{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}}
+ul.chk{margin:6px 0 0;padding-left:20px}ul.chk li{margin-bottom:4px}
+.tag{display:inline-block;font-size:.75rem;padding:1px 7px;border-radius:10px;border:1px solid var(--line);color:var(--mute)}
+.theme{float:right;font:inherit;font-size:.8rem;background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;padding:4px 9px;cursor:pointer}
+</style>
+</head>
+<body class="off">
+<div class="wrap">
+<button class="theme" id="theme" type="button">Tema claro/escuro</button>
+<h1>A09:2025 – Falhas de Registro e Alerta de Segurança</h1>
+<p class="sub">Simulação didática: nada aqui ataca sistemas reais. Dispare os mesmos ataques nos dois modos e compare o que a equipe de defesa consegue ver, e quando.</p>
+
+<div class="mode" role="group" aria-label="Modo da aplicação">
+  <button type="button" class="off sel" id="mOff"><strong>Sem defesas</strong>Sem logs, sem alertas, sem bloqueio</button>
+  <button type="button" class="on" id="mOn"><strong>Com defesas</strong>Logs estruturados, regras de alerta e bloqueio de IP</button>
+</div>
+
+<div class="grid">
+  <section class="card" aria-label="Aplicação alvo">
+    <h2>1. Aplicação alvo (fictícia)</h2>
+    <p class="sub">Portal “Loja Segura”. Login válido para testar à mão: <b>analista</b> / <b>Senha@2026</b></p>
+    <label for="u">Usuário</label><input id="u" autocomplete="off" value="analista">
+    <label for="p">Senha</label><input id="p" type="password" autocomplete="off" value="errada">
+    <button class="btn go" id="login" type="button" style="margin-top:10px">Entrar</button>
+    <div id="loginMsg" class="sub" aria-live="polite"></div>
+  </section>
+
+  <section class="card" aria-label="Atacante">
+    <h2>2. Visão do atacante (IP 203.0.113.50)</h2>
+    <button class="btn" data-a="brute" type="button">Força bruta no usuário admin<small>12 senhas de uma wordlist</small></button>
+    <button class="btn" data-a="sqli" type="button">SQL Injection no login<small>payload ' OR '1'='1</small></button>
+    <button class="btn" data-a="idor" type="button">Enumeração de contas (IDOR)<small>GET /api/usuarios/1…6 sem permissão</small></button>
+    <button class="btn" data-a="exfil" type="button">Exportação em massa às 03:12<small>GET /api/export?limit=50000</small></button>
+    <div class="term" id="atk" aria-live="polite"><span class="d">Escolha um ataque acima…</span></div>
+  </section>
+
+  <section class="card" aria-label="Equipe de defesa">
+    <h2>3. Visão da defesa (SOC)</h2>
+    <div class="stats">
+      <div class="stat"><b id="sLogs">0</b><span>eventos registrados</span></div>
+      <div class="stat"><b id="sAl">0</b><span>alertas gerados</span></div>
+      <div class="stat"><b id="sMttd">–</b><span>detecção do último ataque</span></div>
+    </div>
+    <div class="term" id="soc"></div>
+    <div class="alerts" id="alerts"></div>
+  </section>
+</div>
+
+<div class="res">
+  <section class="card"><h2>O que está acontecendo</h2><div id="explain"></div></section>
+  <section class="card"><h2>Como corrigir</h2>
+    <ul class="chk">
+      <li>Registrar logins (sucesso e falha), negações de acesso e validações de entrada.</li>
+      <li>Logs com contexto: data/hora, IP, usuário, ação, resultado, identificador da requisição.</li>
+      <li>Enviar logs a um local centralizado e protegido contra alteração (SIEM).</li>
+      <li>Regras de alerta com limiar e resposta: bloqueio, bloqueio temporário de conta, acionamento da equipe.</li>
+      <li>Não gravar senhas, tokens ou dados pessoais nos logs; neutralizar quebras de linha (log injection).</li>
+      <li>Ter plano de resposta a incidentes e testar os alertas periodicamente.</li>
+    </ul>
+  </section>
+</div>
+</div>
+
+<script>
+(function(){
+var mode='off',logs=[],alerts=[],t0=null,tAlert=null,fails={},blocked={},forb={},busy=false;
+var $=function(i){return document.getElementById(i)};
+var IP='203.0.113.50';
+function ts(){return new Date().toTimeString().slice(0,8)}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function atk(html){var t=$('atk');t.innerHTML+=html+'\n';t.scrollTop=t.scrollHeight}
+function mark(){if(t0===null)t0=Date.now()}
+function log(level,event,o){
+  if(mode!=='on')return;
+  var rec=Object.assign({ts:new Date().toISOString().slice(11,19)+'Z',level:level,event:event},o);
+  logs.push(rec);
+  var c=level==='ERROR'?'e':level==='WARN'?'y':'g';
+  $('soc').innerHTML+='<span class="'+c+'">'+esc(JSON.stringify(rec))+'</span>\n';
+  $('soc').scrollTop=$('soc').scrollHeight;
+  $('sLogs').textContent=logs.length;
+}
+function alertar(sev,regra,txt){
+  if(mode!=='on')return;
+  alerts.push(regra);
+  if(tAlert===null&&t0!==null)tAlert=Date.now();
+  var d=document.createElement('div');d.className='alert'+(sev==='MÉDIO'?' med':'');
+  d.innerHTML='<b>['+sev+'] '+esc(regra)+'</b> às '+ts()+'<br>'+esc(txt);
+  $('alerts').prepend(d);
+  $('sAl').textContent=alerts.length;
+  $('sMttd').textContent=((tAlert-t0)/1000).toFixed(1)+' s';
+}
+function window60(map,ip){var n=Date.now();map[ip]=(map[ip]||[]).filter(function(x){return n-x<60000});map[ip].push(n);return map[ip].length}
+function tryLogin(user,pass,ip){
+  // retorna {code,msg}
+  mark();
+  if(mode==='on'&&blocked[ip]){log('WARN','request_blocked',{ip:ip,user:user,reason:'ip_bloqueado'});return{code:429,msg:'429 Too Many Requests (IP bloqueado)'}}
+  if(/('|--|;|\bor\b\s+['\d]|union\s+select)/i.test(user+pass)&&/'/.test(user+pass)){
+    log('ERROR','sqli_pattern_detected',{ip:ip,user:'[entrada suspeita]',path:'/login',action:'blocked'});
+    alertar('ALTO','R2 – Padrão de SQL Injection','Entrada suspeita no /login vindo de '+ip+'. Requisição bloqueada.');
+    if(mode==='on')return{code:400,msg:'400 Bad Request (WAF bloqueou a entrada)'};
+    return{code:200,msg:'200 OK – login burlado, sessão de admin criada'};
+  }
+  if((user==='analista'&&pass==='Senha@2026')||(user==='admin'&&pass==='admin123')){
+    log('INFO','login_success',{ip:ip,user:user,path:'/login'});
+    return{code:200,msg:'200 OK – autenticado como '+user};
+  }
+  log('WARN','login_failed',{ip:ip,user:user,path:'/login',reason:'credenciais_invalidas'});
+  var n=window60(fails,ip);
+  if(n>=5&&mode==='on'&&!blocked[ip]){
+    blocked[ip]=true;
+    log('ERROR','ip_blocked',{ip:ip,rule:'R1',failures_60s:n});
+    alertar('ALTO','R1 – Possível força bruta',n+' falhas de login em 60 s do IP '+ip+'. IP bloqueado automaticamente.');
+  }
+  return{code:401,msg:'401 Unauthorized'};
+}
+async function attack(kind){
+  if(busy)return;busy=true;setBtns(true);
+  $('atk').innerHTML='';
+  t0=null;tAlert=null;fails={};blocked={};forb={};$('sMttd').textContent='…';
+  if(kind==='brute'){
+    atk('<span class="b">$ hydra -l admin -P wordlist.txt https://loja.exemplo/login</span>');
+    var pw=['123456','password','qwerty','letmein','admin','welcome','abc123','Senha@123','admin123','root','toor','master'];
+    for(var i=0;i<pw.length;i++){
+      var r=tryLogin('admin',pw[i],IP);
+      var ok=r.code===200;
+      atk('['+(i+1)+'/12] admin:'+pw[i]+' → <span class="'+(ok?'g':r.code===429?'y':'e')+'">'+r.msg+'</span>');
+      await sleep(380);
+      if(ok){atk('\n<span class="g">✔ Credencial encontrada: admin / '+pw[i]+'</span>');break}
+      if(mode==='on'&&blocked[IP]){atk('\n<span class="y">✖ IP bloqueado: o ataque foi interrompido, sem novas tentativas.</span>');break}
+    }
+  }
+  if(kind==='sqli'){
+    atk('<span class="b">$ curl -X POST /login -d "user=\' OR \'1\'=\'1&pass=x"</span>');
+    await sleep(500);
+    var r2=tryLogin("' OR '1'='1",'x',IP);
+    atk('→ <span class="'+(r2.code===200?'g':'e')+'">'+r2.msg+'</span>');
+    atk(r2.code===200?'\n<span class="g">✔ Acesso administrativo obtido sem senha.</span>':'\n<span class="y">✖ Ataque barrado.</span>');
+  }
+  if(kind==='idor'){
+    atk('<span class="b">$ for i in 1..6; do curl /api/usuarios/$i -H "Authorization: Bearer token_comum"; done</span>');
+    for(var k=1;k<=6;k++){
+      mark();await sleep(420);
+      if(mode==='on'){
+        log('WARN','access_denied',{ip:IP,user:'visitante',path:'/api/usuarios/'+k,status:403});
+        var n=window60(forb,IP);
+        if(n>=3&&!blocked.idor){blocked.idor=true;alertar('MÉDIO','R3 – Várias negações de acesso',n+' respostas 403 seguidas do IP '+IP+' (possível enumeração de contas).')}
+        atk('GET /api/usuarios/'+k+' → <span class="e">403 Forbidden</span>');
+      }else{
+        atk('GET /api/usuarios/'+k+' → <span class="g">200 OK</span> {"id":'+k+',"email":"usuario'+k+'@loja.com","cpf":"***"}');
+      }
+    }
+    atk(mode==='on'?'\n<span class="y">✖ Nenhum dado vazou, e a tentativa ficou registrada.</span>':'\n<span class="g">✔ Dados de 6 usuários coletados.</span>');
+  }
+  if(kind==='exfil'){
+    atk('<span class="b">$ curl /api/export?limit=50000   # 03:12, fora do horário</span>');
+    mark();await sleep(700);
+    if(mode==='on'){
+      log('ERROR','export_blocked',{ip:IP,user:'analista',path:'/api/export',records_requested:50000,hour:'03:12',rule:'R4',action:'blocked_before_delivery'});
+      alertar('ALTO','R4 – Exportação anômala bloqueada','Pedido de 50.000 registros às 03:12 (limite 10.000). Operação bloqueada antes da entrega; sessão sinalizada para revisão.');
+      atk('→ <span class="e">403 Forbidden</span> exportação bloqueada, nenhum dado enviado');
+      atk('\n<span class="y">✖ Nenhum dado saiu e a equipe foi avisada na hora.</span>');
+    }else{
+      atk('→ <span class="g">200 OK</span> 50000 registros (18,4 MB baixados)');
+      atk('\n<span class="g">✔ Base de clientes exfiltrada.</span>');
+    }
+  }
+  if(tAlert===null)$('sMttd').textContent=mode==='off'?'nunca':'–';
+  setBtns(false);busy=false;explain();
+}
+function setBtns(d){document.querySelectorAll('[data-a],#login').forEach(function(b){b.disabled=d})}
+function explain(){
+  var e=$('explain');
+  if(mode==='off'){
+    e.innerHTML='<div class="blind"><b>Ponto cego total.</b> O sistema não grava eventos e não avisa ninguém. Mesmo com o ataque bem-sucedido, a equipe não tem o que investigar.<br><br>Tempo até detecção: <b>nunca</b> (em média, invasões assim ficam meses sem ser notadas).</div>';
+  }else{
+    e.innerHTML='<p><span class="tag">defesa ativa</span> Cada evento vira um log estruturado e as regras R1 a R4 cruzam os eventos para gerar alertas.</p><p>Quanto menor o tempo até detectar, menor o estrago. Veja o painel “Tempo até detectar” ao disparar um ataque.</p>';
+  }
+}
+function setMode(m){
+  mode=m;document.body.className=m;
+  $('mOff').classList.toggle('sel',m==='off');$('mOn').classList.toggle('sel',m==='on');
+  $('mOff').setAttribute('aria-pressed',m==='off');$('mOn').setAttribute('aria-pressed',m==='on');
+  logs=[];alerts=[];t0=null;tAlert=null;fails={};blocked={};forb={};
+  $('alerts').innerHTML='';$('sLogs').textContent='0';$('sAl').textContent='0';$('sMttd').textContent='–';
+  $('atk').innerHTML='<span class="d">Escolha um ataque acima…</span>';
+  $('loginMsg').textContent='';
+  $('soc').innerHTML=m==='off'?'<span class="d">(vazio) Nenhum log é gerado. Nenhum alerta é possível.</span>\n':'<span class="d">Aguardando eventos…</span>\n';
+  explain();
+}
+$('mOff').onclick=function(){setMode('off')};
+$('mOn').onclick=function(){setMode('on')};
+document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){attack(b.dataset.a)}});
+$('login').onclick=function(){
+  var u=$('u').value,p=$('p').value,ip='198.51.100.7';
+  var r=tryLogin(u,p,ip);
+  $('loginMsg').textContent=r.msg;
+};
+$('theme').onclick=function(){
+  var r=document.documentElement,d=r.getAttribute('data-theme');
+  var dark=d?d==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  r.setAttribute('data-theme',dark?'light':'dark');
+};
+setMode('off');
+})();
+</script>
+</body>
+</html>
